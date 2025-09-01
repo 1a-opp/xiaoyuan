@@ -1,6 +1,7 @@
 import streamlit as st
 from typing import List, Dict
 
+
 # ---------------------- 1. 全局配置（适配手机端） ----------------------
 st.set_page_config(
     page_title="诗歌与代码的双向奔赴",
@@ -9,15 +10,18 @@ st.set_page_config(
     initial_sidebar_state="collapsed"
 )
 
-# 自定义样式（优化手机端显示）
+
+# 自定义样式（修复CSS类名，确保手机端显示生效）
 st.markdown("""
 <style>
-.stMarkdown p {
+/* 修改点1：.stMarkdown → .st-markdown（Streamlit新版本CSS类名规范） */
+.st-markdown p {
     font-size: 16px;
     line-height: 1.8;
     margin-bottom: 12px;
 }
-.stButton > button {
+/* 修改点2：.stButton → .st-button（同上，确保按钮样式生效） */
+.st-button > button {
     font-size: 15px;
     padding: 8px 16px;
     margin: 4px 2px;
@@ -78,7 +82,7 @@ def update_misunderstanding(level: int) -> None:
 class StoryText:
     @staticmethod
     def get_anchor_content() -> tuple[str, List[str], List[str], str]:
-        """修复返回值类型，确保始终返回四个值"""
+        """修复返回值类型，确保始终返回四个值，优化默认剧情提示"""
         state = get_state()
         anchor = state["anchor"]
         choices = state["choices"]
@@ -93,9 +97,9 @@ class StoryText:
                 "陈叙皱眉（习惯独自写代码），林微撇嘴（觉得理科生古板），却只能接受。第一次讨论，该怎么推进？"
             ]
             options = [
-                "直接争论：陈叙想拆诗歌意象，林微想保诗歌美感（原剧情）",
-                "找中立学长：请文学社+科技社联合学长调解（新分支）",
-                "各自试做：陈叙先出VR demo，林微先写诗歌解析（新分支）"
+                "直接争论：陈叙想拆诗歌意象，林微想保诗歌美感",
+                "找中立学长：请文学社+科技社联合学长调解",
+                "各自试做：陈叙先出VR demo，林微先写诗歌解析"
             ]
             tip = "选择推进方式，开启合作之路"
             return title, texts, options, tip
@@ -176,8 +180,8 @@ class StoryText:
                     "陈叙愣住：「可你妈妈需要人陪...」林微笑着拍他的肩：「导师帮我申请了远程陪护补贴，你去硅谷，我们每天视频查代码！」"
                 ])
                 options = [
-                    "陈叙接受：带林微的诗集去硅谷，每天发代码日记（原剧情）",
-                    "一起申请：导师说可以加一个「跨文化诗歌VR」名额，两人一起去（新分支）"
+                    "陈叙接受：带林微的诗集去硅谷，每天发代码日记",
+                    "一起申请：导师说可以加一个「跨文化诗歌VR」名额，两人一起去"
                 ]
                 tip = "选择出国方式，影响后续跨洋剧情"
                 return title, texts, options, tip
@@ -187,7 +191,7 @@ class StoryText:
                     "她找到陈叙，眼睛有点红：「你放弃名额，我就休学——我们是情侣，不是单方面被保护的关系！」",
                     "陈叙的眼眶也热了：「我只是不想你一个人扛...」林微握住他的手：「硅谷的技术能帮更多像我妈妈的人，别放弃」。"
                 ])
-                options = ["陈叙接受：带林微的诗集去硅谷，每天发代码日记（原剧情）"]
+                options = ["陈叙接受：带林微的诗集去硅谷，每天发代码日记"]
                 tip = "感情在牺牲中升温，按按钮继续"
                 return title, texts, options, tip
 
@@ -238,13 +242,18 @@ class StoryText:
             tip = "故事圆满结局，感谢体验！"
             return title, texts, options, tip
 
-        # 确保默认情况有返回值
-        return "第一章：意外的跨专业组队", [], [], "系统初始化中..."
+        # 修改点3：优化默认返回，避免页面空白，添加明确提示
+        title = "剧情初始化中"
+        texts = ["欢迎来到《诗歌与代码的双向奔赴》！系统正在加载初始剧情，请稍候...",
+                 "若长时间无响应，可刷新页面重新启动。"]
+        options = ["点击刷新剧情"]
+        tip = "系统初始化提示"
+        return title, texts, options, tip
 
 
 # ---------------------- 4. 核心交互逻辑 ----------------------
 def render_story() -> None:
-    """修复columns解包错误，完善分支逻辑"""
+    """修复columns解包错误，完善分支逻辑，替换废弃函数"""
     init_story_state()
     state = get_state()
 
@@ -266,7 +275,7 @@ def render_story() -> None:
     cols = st.columns(1)
     with cols[0]:  # 使用列表索引访问，避免解包错误
         for idx, option in enumerate(options):
-            # 确保按钮key唯一
+            # 确保按钮key唯一（基于锚点、选项索引、已选次数，避免重复触发）
             button_key = f"option_{idx}_{state['anchor']}_{len(state['choices'])}"
             if st.button(option, key=button_key):
                 add_choice(option)
@@ -303,13 +312,14 @@ def render_story() -> None:
                     update_state("anchor", 6)
 
                 elif state["anchor"] == 6:
-                    # 重置游戏时确保状态被正确清除
+                    # 重置游戏时确保状态被彻底清除
                     if "story_state" in st.session_state:
                         del st.session_state["story_state"]
-                    st.experimental_rerun()  # 使用兼容的刷新方式
+                    # 修改点4：替换废弃的st.experimental_rerun()为正式版st.rerun()
+                    st.rerun()
 
-                # 刷新页面显示新内容
-                st.experimental_rerun()
+                # 修改点5：替换废弃的st.experimental_rerun()为正式版st.rerun()
+                st.rerun()
 
     # 显示操作提示
     st.markdown(f'<div class="tip-text">{tip}</div>', unsafe_allow_html=True)
